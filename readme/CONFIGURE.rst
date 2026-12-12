@@ -21,9 +21,9 @@ Configuración del proveedor
      por pago (Decidir y Line: $30, IPG: $0,01, Getnet: $400).
    * **Processor code**: el código de configuración del gateway informado por MODO (por ejemplo ``P1019``
      para Decidir en test).
-   * **Condición de cuotas (cc_code)**: cuotas que verá el comprador. Es el código de cuota del adquirente
-     más ``CSI`` (sin interés) o ``CCI`` (con interés); varias opciones se encadenan con guion.
-     Ejemplos: ``1CSI``, ``3CSI-6CSI-9CSI-12CSI``.
+   * **Condición de cuotas**: selector con las condiciones más comunes (código de cuota más ``CSI``,
+     sin interés, o ``CCI``, con interés). Para otras combinaciones elegir *Otro (personalizado)*
+     y escribir el ``cc_code``, encadenando opciones con guion (ejemplo: ``3CSI-6CSI-9CSI-12CSI``).
 #. Presionar **Verificar credenciales**. Debe informar que son correctas.
 #. Elegir el estado:
 

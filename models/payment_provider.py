@@ -43,11 +43,23 @@ class PaymentProvider(models.Model):
         help="Configuración del gateway informada por MODO (ej. P1019 en test para Decidir).",
         groups='base.group_system',
     )
+    modo_cc_code_preset = fields.Selection(
+        string="Condición de cuotas",
+        selection=const.CC_CODE_PRESETS + [(const.CC_CODE_CUSTOM, "Otro (personalizado)")],
+        default='1CSI', required_if_provider='modo',
+        help="Cuotas que verá el comprador. Con interés (CCI) lo absorbe el comprador; sin "
+             "interés (CSI) lo absorbe el comercio o el banco. Para otras combinaciones elegí "
+             "'Otro (personalizado)'. Se puede variar por pedido sobrescribiendo "
+             "`_modo_get_cc_code` en la transacción.",
+    )
+    modo_cc_code_custom = fields.Char(
+        string="cc_code personalizado", copy=False,
+        help="Código de cuota + CSI o CCI; varias opciones se encadenan con guion. Ej: "
+             "3CSI-6CSI-9CSI-12CSI. Ver la planilla de condiciones comerciales de MODO.",
+    )
     modo_cc_code = fields.Char(
-        string="Condición de cuotas (cc_code)", default='1CSI', required_if_provider='modo',
-        help="Cuotas que verá el comprador. Código de cuota + CSI (sin interés) o CCI (con "
-             "interés); se encadenan con guion. Ej: 1CSI, 3CSI-6CSI-9CSI-12CSI. Se puede "
-             "personalizar por pedido sobrescribiendo `_modo_get_cc_code` en la transacción.",
+        string="cc_code", compute='_compute_modo_cc_code',
+        help="cc_code que se envía a MODO en cada payment request.",
     )
     # Token cacheado (dura una semana, límite de 10 pedidos cada 10 minutos).
     modo_access_token = fields.Char(copy=False, groups='base.group_system')
@@ -64,6 +76,14 @@ class PaymentProvider(models.Model):
         self.filtered(lambda p: p.code == 'modo').update({
             'support_refund': 'partial',
         })
+
+    @api.depends('modo_cc_code_preset', 'modo_cc_code_custom')
+    def _compute_modo_cc_code(self):
+        for provider in self:
+            if provider.modo_cc_code_preset == const.CC_CODE_CUSTOM:
+                provider.modo_cc_code = (provider.modo_cc_code_custom or '').strip().upper()
+            else:
+                provider.modo_cc_code = provider.modo_cc_code_preset or False
 
     def _get_supported_currencies(self):
         """Override of `payment` to return only ARS."""
@@ -83,11 +103,16 @@ class PaymentProvider(models.Model):
 
     # === CONSTRAINTS === #
 
-    @api.constrains('modo_cc_code')
+    @api.constrains('modo_cc_code_preset', 'modo_cc_code_custom')
     def _check_modo_cc_code(self):
         for provider in self.filtered(lambda p: p.code == 'modo'):
-            if not provider.modo_cc_code or ' ' in provider.modo_cc_code:
-                raise ValidationError(_("El cc_code no puede estar vacío ni contener espacios."))
+            if provider.modo_cc_code_preset != const.CC_CODE_CUSTOM:
+                continue
+            custom = (provider.modo_cc_code_custom or '').strip()
+            if not custom or ' ' in custom:
+                raise ValidationError(_(
+                    "Ingresá el cc_code personalizado (sin espacios), por ejemplo 3CSI-6CSI."
+                ))
 
     # === ACTIONS === #
 

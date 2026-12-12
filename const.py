@@ -36,6 +36,20 @@ MIN_AMOUNT_BY_GATEWAY = {
     'getnet': 400.0,
 }
 
+# Condiciones de cuotas (cc_code) más comunes. Cualquier otra se carga con la opción 'custom'.
+# Código de cuota + CSI (sin interés, lo absorbe comercio/banco) o CCI (con interés, lo absorbe el
+# comprador); varias opciones se encadenan con guion.
+CC_CODE_PRESETS = [
+    ('1CSI', "1 pago, sin interés (1CSI)"),
+    ('3CSI', "3 cuotas sin interés (3CSI)"),
+    ('6CSI', "6 cuotas sin interés (6CSI)"),
+    ('3CSI-6CSI', "3 y 6 cuotas sin interés (3CSI-6CSI)"),
+    ('3CSI-6CSI-9CSI-12CSI', "3, 6, 9 y 12 cuotas sin interés (3CSI-6CSI-9CSI-12CSI)"),
+    ('3CCI-6CCI', "3 y 6 cuotas con interés (3CCI-6CCI)"),
+    ('13CSI-16CSI', "Cuota MiPyME 3 y 6 — solo Decidir/Decidir+ (13CSI-16CSI)"),
+]
+CC_CODE_CUSTOM = 'custom'
+
 DESCRIPTION_MAX_LENGTH = 100
 
 # Estados de MODO -> estado de la transacción de Odoo.

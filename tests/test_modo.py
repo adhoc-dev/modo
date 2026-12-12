@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from odoo.exceptions import ValidationError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
 
@@ -28,7 +29,7 @@ class TestModo(PaymentCommon):
         cls.currency_ars = cls._enable_currency('ARS')
         cls.modo = cls._prepare_provider('modo', update_values={
             'modo_username': 'user', 'modo_password': 'pass', 'modo_merchant_name': 'Tienda',
-            'modo_processor_code': 'P1019', 'modo_cc_code': '3CSI-6CSI',
+            'modo_processor_code': 'P1019', 'modo_cc_code_preset': '3CSI-6CSI',
         })
         cls.provider = cls.modo
         cls.currency = cls.currency_ars
@@ -47,6 +48,19 @@ class TestModo(PaymentCommon):
         self.assertEqual(found, tx)
         self.assertEqual(payload['currency'], 'ARS')
         self.assertLessEqual(len(payload['description']), 100)
+
+    def test_cc_code_selector(self):
+        self.assertEqual(self.modo.modo_cc_code, '3CSI-6CSI')
+        self.modo.modo_cc_code_preset = '3CCI-6CCI'
+        self.assertEqual(self.modo.modo_cc_code, '3CCI-6CCI')
+        self.modo.write({'modo_cc_code_preset': 'custom', 'modo_cc_code_custom': ' 3csi-12csi '})
+        self.assertEqual(self.modo.modo_cc_code, '3CSI-12CSI')
+        tx = self._create_transaction('redirect')
+        self.assertEqual(tx._modo_prepare_payment_request_payload()['cc_code'], '3CSI-12CSI')
+        with self.assertRaises(ValidationError):
+            self.modo.modo_cc_code_custom = '3CSI 6CSI'
+        with self.assertRaises(ValidationError):
+            self.modo.modo_cc_code_custom = ''
 
     def test_webhook_only_sent_with_public_url(self):
         tx = self._create_transaction('redirect')
