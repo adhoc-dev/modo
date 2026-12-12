@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="payment_provider_form" model="ir.ui.view">
+        <field name="name">MODO Provider Form</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_form"/>
+        <field name="arch" type="xml">
+            <group name="provider_credentials" position="inside">
+                <group invisible="code != 'modo'">
+                    <field name="modo_username" groups="base.group_system"/>
+                    <field name="modo_password" password="True" groups="base.group_system"/>
+                    <field name="modo_merchant_name" groups="base.group_system"/>
+                    <field name="modo_gateway"/>
+                    <field name="modo_processor_code" groups="base.group_system"/>
+                    <field name="modo_cc_code"/>
+                    <button string="Verificar credenciales" type="object"
+                            name="action_modo_check_credentials"
+                            class="btn-secondary" colspan="2" groups="base.group_system"/>
+                </group>
+            </group>
+        </field>
+    </record>
+
+</odoo>

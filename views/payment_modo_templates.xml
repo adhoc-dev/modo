@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="redirect_form">
+        <!-- MODO: se redirige al Site de pagos con id, callbackSuccess y callback. -->
+        <form t-att-action="api_url" method="get">
+            <t t-foreach="url_params" t-as="param">
+                <input type="hidden" t-att-name="param" t-att-value="url_params[param]"/>
+            </t>
+        </form>
+    </template>
+
+    <!-- Aviso al volver de MODO con un pago rechazado o abandonado (checkout del sitio web). -->
+    <template id="payment_form_modo_error" inherit_id="payment.form">
+        <xpath expr="//t[@t-set='mode']" position="before">
+            <t t-set="modo_error" t-value="request.params.get('modo_error')"/>
+            <div t-if="modo_error in ('rejected', 'abandoned')" class="alert alert-danger" role="alert">
+                <t t-if="modo_error == 'rejected'">
+                    El pago con MODO fue rechazado. Podés intentarlo nuevamente, o usar otra
+                    tarjeta u otro medio de pago.
+                </t>
+                <t t-else="">
+                    El pago con MODO no se completó. Podés intentarlo nuevamente.
+                </t>
+            </div>
+        </xpath>
+    </template>
+
+</odoo>
