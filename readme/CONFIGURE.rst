@@ -1,0 +1,59 @@
+Requisitos
+~~~~~~~~~~
+
+* Estar dado de alta en un gateway soportado por MODO (Decidir / Decidir Plus, IPG / Fiserv,
+  Getnet o Line) y haber pedido las credenciales a MODO. Llegan por mail en 48 h hábiles
+  con ``username``, ``password`` y los ``processor_code``.
+* Para vender desde el sitio web, instalar además ``website_sale``.
+* La moneda de venta del sitio debe ser **ARS** y el comprador debe tener dirección en Argentina.
+* La integración con el backend de MODO **no funciona con una VPN activa**.
+
+Configuración del proveedor
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+#. Ir a *Facturación ‣ Configuración ‣ Proveedores de pago* (o *Sitio web ‣ Configuración ‣ Proveedores de pago*) y abrir **MODO**.
+#. En la pestaña *Credenciales* completar:
+
+   * **Usuario MODO** y **Contraseña MODO**: las credenciales entregadas por MODO.
+   * **Nombre del comercio**: se envía en el header ``User-Agent`` de todos los requests
+     (MODO rechaza los que no lo traen).
+   * **Gateway**: el gateway al que está integrado el comercio. Define el monto mínimo
+     por pago (Decidir y Line: $30, IPG: $0,01, Getnet: $400).
+   * **Processor code**: el código de configuración del gateway informado por MODO (por ejemplo ``P1019``
+     para Decidir en test).
+   * **Condición de cuotas (cc_code)**: cuotas que verá el comprador. Es el código de cuota del adquirente
+     más ``CSI`` (sin interés) o ``CCI`` (con interés); varias opciones se encadenan con guion.
+     Ejemplos: ``1CSI``, ``3CSI-6CSI-9CSI-12CSI``.
+#. Presionar **Verificar credenciales**. Debe informar que son correctas.
+#. Elegir el estado:
+
+   * **Modo de prueba**: usa el ambiente de preproducción de MODO.
+   * **Habilitado**: usa producción.
+#. Publicar el proveedor para que aparezca en el sitio web.
+
+Credenciales de prueba
+~~~~~~~~~~~~~~~~~~~~~~
+
+MODO publica credenciales genéricas de preproducción en su documentación (usuario
+``PLAYDIGITAL SA-318979-preprod``). Processor codes: Decidir ``P1019``, IPG ``P1097``,
+Getnet ``P1240``, Line ``P1020``. Como son compartidas por todos los integradores,
+el módulo prefija el ``external_intention_id`` con un identificador de la base de datos
+para evitar colisiones.
+
+Webhook
+~~~~~~~
+
+El cierre confiable del pago es el webhook de MODO, no el retorno del navegador.
+
+* Configurar ``web.base.url`` con una URL **pública y con HTTPS**. El módulo envía en cada payment request
+  la URL ``<web.base.url>/payment/modo/webhook``.
+* Si ``web.base.url`` no es pública (``localhost``, IP privada, dominios ``.local``), MODO rechazaría
+  el request; en ese caso el módulo omite el webhook y el estado se actualiza solo cuando el comprador vuelve
+  al sitio. Para pruebas en local se puede usar un túnel (ngrok, cloudflared).
+* El webhook se responde con HTTP 200; una firma inválida responde 403.
+
+Cuotas por categoría de producto
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Para ofrecer cuotas distintas según el carrito, sobrescribir ``payment.transaction._modo_get_cc_code()``
+y devolver el ``cc_code`` correspondiente.
