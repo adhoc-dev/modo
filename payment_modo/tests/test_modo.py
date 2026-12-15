@@ -39,6 +39,7 @@ class TestModo(PaymentCommon):
         cls.currency = cls.currency_ars
         cls.amount = 1000.0
 
+    @mute_logger("odoo.addons.payment_modo.models.payment_transaction")
     def test_payment_request_payload(self):
         tx = self._create_transaction("redirect")
         payload = tx._modo_prepare_payment_request_payload()
@@ -54,6 +55,7 @@ class TestModo(PaymentCommon):
         self.assertEqual(payload["currency"], "ARS")
         self.assertLessEqual(len(payload["description"]), 100)
 
+    @mute_logger("odoo.addons.payment_modo.models.payment_transaction")
     def test_cc_code_selector(self):
         self.assertEqual(self.modo.modo_cc_code, "3CSI-6CSI")
         self.modo.modo_cc_code_preset = "3CCI-6CCI"
@@ -67,6 +69,7 @@ class TestModo(PaymentCommon):
         with self.assertRaises(ValidationError):
             self.modo.modo_cc_code_custom = ""
 
+    @mute_logger("odoo.addons.payment_modo.models.payment_transaction")
     def test_webhook_only_sent_with_public_url(self):
         tx = self._create_transaction("redirect")
         self.assertFalse(tx._modo_is_public_url("http://localhost:8069"))
@@ -78,6 +81,7 @@ class TestModo(PaymentCommon):
         with patch.object(type(tx.provider_id), "get_base_url", return_value="https://tienda.example.com"):
             self.assertIn("webhook_notification", tx._modo_prepare_payment_request_payload())
 
+    @mute_logger("odoo.addons.payment_modo.models.payment_transaction")
     def test_rendering_values_redirect_to_site(self):
         tx = self._create_transaction("redirect")
         with patch.object(
@@ -113,6 +117,7 @@ class TestModo(PaymentCommon):
         tx._process("modo", {"reference": tx.reference, "status": "REJECTED"})
         self.assertEqual(tx.state, "error")
 
+    @mute_logger("odoo.addons.payment_modo.models.payment_provider")
     def test_jws_verification(self):
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         nums = key.public_key().public_numbers()
