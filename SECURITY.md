@@ -11,4 +11,3 @@ Please include the module, the Odoo version, the steps to reproduce the problem 
 We confirm that we received your report within 3 business days. If the problem is in the Odoo core, report it to Odoo at odoo.com/security-report.
 
 Scope, rules and what happens after you report: https://static.adhoc.inc/security
-
