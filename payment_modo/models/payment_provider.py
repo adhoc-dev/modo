@@ -1,6 +1,7 @@
 import json
 from datetime import timedelta
 
+import requests
 from odoo import _, api, fields, models
 from odoo.addons.payment import utils as payment_utils
 from odoo.addons.payment.const import REPORT_REASONS_MAPPING
@@ -270,6 +271,36 @@ class PaymentProvider(models.Model):
         return payload == body
 
     # === REQUEST HELPERS === #
+
+    def _send_api_request(self, method, endpoint, *, params=None, data=None, json=None, reference=None, **kwargs):
+        """Override of `payment` to connect to MODO with TLS 1.3 only.
+
+        MODO's firewall rejects the default TLS handshake of Python 3.14 with OpenSSL 3.5, and the
+        core method doesn't allow setting the transport.
+        """
+        if self.code != "modo":
+            return super()._send_api_request(
+                method, endpoint, params=params, data=data, json=json, reference=reference, **kwargs
+            )
+        self.ensure_one()
+        url = self._build_request_url(endpoint, **kwargs)
+        payload = params or data or json
+        headers = self._build_request_headers(method, endpoint, payload, **kwargs)
+        self._log_request(method, url, payload, reference=reference)
+        try:
+            with requests.Session() as session:
+                session.mount("https://", utils.TLS13Adapter())
+                response = session.request(
+                    method, url, params=params, data=data, json=json, headers=headers, timeout=10
+                )
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            raise ValidationError(_("No se pudo establecer la conexión con MODO.")) from None
+        self._log_response(response, reference=reference)
+        try:
+            response.raise_for_status()
+        except requests.exceptions.HTTPError:
+            raise ValidationError(_("MODO rechazó el pedido.\n%s", self._parse_response_error(response))) from None
+        return self._parse_response_content(response, **kwargs)
 
     def _build_request_url(self, endpoint, **kwargs):
         """Override of `payment` to build the request URL."""

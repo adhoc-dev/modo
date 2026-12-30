@@ -1,7 +1,9 @@
 import base64
 import json
+import ssl
 from unittest.mock import patch
 
+import requests
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from odoo.addons.payment.tests.common import PaymentCommon
@@ -142,3 +144,24 @@ class TestModo(PaymentCommon):
             )
             bad = dict(jws, signature=_b64(b"x" * 256))
             self.assertFalse(self.modo._modo_verify_webhook(dict(body, signature=bad)))
+
+    @mute_logger("odoo.addons.payment.models.payment_provider")
+    def test_requests_to_modo_only_accept_tls_1_3(self):
+        contexts = []
+
+        def send(session, request, **kwargs):
+            contexts.append(session.get_adapter(request.url).poolmanager.connection_pool_kw["ssl_context"])
+            response = requests.Response()
+            response.status_code = 401 if request.method == "POST" else 200
+            response._content = b'{"message": "Unauthorized"}'
+            response.request, response.url = request, request.url
+            return response
+
+        with patch.object(requests.Session, "send", send):
+            self.assertTrue(self.modo._send_api_request("GET", "/test", skip_auth=True))
+            with self.assertRaisesRegex(ValidationError, "Unauthorized"):
+                self.modo._send_api_request("POST", "/test", json={}, skip_auth=True)
+        for context in contexts:
+            self.assertEqual(context.minimum_version, ssl.TLSVersion.TLSv1_3)
+            self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertEqual(len(contexts), 2)
