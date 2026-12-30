@@ -70,7 +70,8 @@ DESCRIPTION_MAX_LENGTH = 100
 # Estados de MODO -> estado de la transacción de Odoo.
 # La doc es inconsistente entre ACCEPTED y APPROVED: se tratan ambos como aprobado.
 TRANSACTION_STATUS_MAPPING = {
-    "pending": ("CREATED", "SCANNED", "PROCESSING"),
+    "draft": ("CREATED", "SCANNED"),
+    "pending": ("PROCESSING",),
     "done": ("ACCEPTED", "APPROVED"),
     "refunded": ("REFUNDED", "PARTIAL_REFUND"),
     "error": ("REJECTED",),
