@@ -2,6 +2,7 @@ import json
 from unittest.mock import patch
 from urllib.parse import urlencode
 
+from odoo.addons.payment.controllers.payment_status import PaymentStatus
 from odoo.addons.payment.tests.http_common import PaymentHttpCommon
 from odoo.exceptions import ValidationError
 from odoo.fields import Datetime
@@ -106,6 +107,33 @@ class TestModoSecurity(PaymentHttpCommon):
                     response = self.url_open(f"{url}?{urlencode({'ref': reference})}", allow_redirects=False)
                 self.assertEqual(tx.state, "draft")
                 self.assertTrue(response.headers["Location"].endswith(location), response.headers["Location"])
+
+    @mute_logger("odoo.addons.payment_modo.controllers.main")
+    def test_error_return_keeps_a_queued_confirmation(self):
+        tx = self._create_transaction("redirect", landing_route="/shop/payment/validate")
+        self._update_transaction(tx, provider_reference="pr-1")
+        tx._record({"reference": tx.reference, "status": "ACCEPTED"})
+        url = f"{self._build_url(const.RETURN_ERROR_ROUTE)}?{urlencode({'ref': tx.reference})}"
+        with patch.object(type(tx), "_send_api_request", return_value={"status": "PROCESSING"}):
+            response = self.url_open(url, allow_redirects=False)
+        self.assertTrue(response.headers["Location"].endswith("/payment/status"), response.headers["Location"])
+        self._run_processing()
+        self.assertEqual(tx.state, "done")
+
+    @mute_logger("odoo.addons.payment_modo.controllers.main")
+    def test_success_return_without_data_is_pending_only_for_its_customer(self):
+        tx = self._create_paid_request()
+        url = f"{self._build_url(const.RETURN_SUCCESS_ROUTE)}?{urlencode({'ref': tx.reference})}"
+        for monitored_tx_id, state in ((False, "draft"), (tx.id, "pending")):
+            self.authenticate(None, None, session_extra={PaymentStatus.MONITORED_TX_ID_KEY: monitored_tx_id})
+            with patch.object(type(tx), "_send_api_request", side_effect=ValidationError("No data")):
+                self.url_open(url, allow_redirects=False)
+            self._run_processing()
+            self.assertEqual(tx.state, state)
+        self._post_webhook(
+            {"id": "pr-1", "external_intention_id": tx._modo_get_external_id(tx.reference), "status": "ACCEPTED"}
+        )
+        self.assertEqual(tx.state, "done")
 
     def test_live_mode_change_drops_token_and_signing_keys(self):
         self.provider.sudo().write(

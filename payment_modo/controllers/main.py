@@ -1,6 +1,7 @@
 import pprint
 
 from odoo import http
+from odoo.addons.payment.controllers.payment_status import PaymentStatus
 from odoo.addons.payment.logging import get_payment_logger
 from odoo.exceptions import ValidationError
 from odoo.http import request
@@ -17,7 +18,16 @@ class ModoController(http.Controller):
         """El comprador volvió por `callbackSuccess`. No es el cierre confiable del pago (eso es el
         webhook), pero se consulta a MODO para actualizar la transacción sin esperar."""
         _logger.info("Retorno exitoso desde MODO: ref=%s", ref)
-        self._sync_from_api(ref)
+        tx_sudo = self._sync_from_api(ref)
+        # Without data yet, a draft transaction would send the customer back to the shop. Only for the
+        # transaction of this session, because the reference can be guessed.
+        if (
+            tx_sudo
+            and tx_sudo.state == "draft"
+            and not tx_sudo.payment_data_ids
+            and request.session.get(PaymentStatus.MONITORED_TX_ID_KEY) == tx_sudo.id
+        ):
+            tx_sudo._record({"reference": tx_sudo.reference, "status": "PROCESSING"})
         return request.redirect("/payment/status")
 
     @http.route(const.RETURN_ERROR_ROUTE, type="http", methods=["GET"], auth="public")
@@ -93,11 +103,14 @@ class ModoController(http.Controller):
 
         The cron processes them in another transaction, so the result is not visible in this request.
         """
-        payment_data = tx_sudo.payment_data_ids[-1:]
-        if tx_sudo.state == "done" or not payment_data:
-            return tx_sudo.state
-        status = (payment_data.payload.get("status") or "").upper()
-        return next((state for state, codes in const.TRANSACTION_STATUS_MAPPING.items() if status in codes), "error")
+        states = [tx_sudo.state]
+        for payment_data in tx_sudo.payment_data_ids:
+            status = (payment_data.payload.get("status") or "").upper()
+            states.append(
+                next((state for state, codes in const.TRANSACTION_STATUS_MAPPING.items() if status in codes), "error")
+            )
+        # A later status never reverts a confirmed payment, nor takes a rejected one back to pending.
+        return next((state for state in ("done", "error") if state in states), states[-1])
 
     @staticmethod
     def _sync_from_api(reference):

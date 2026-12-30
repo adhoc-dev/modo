@@ -28,8 +28,8 @@ Configuración del proveedor
 #. Elegir el ambiente con el campo **Producción** (*Live*):
 
    * Desactivado (modo de prueba): usa el ambiente de preproducción de MODO.
-   * Activado: usa producción.
-#. Publicar el proveedor para que aparezca en el sitio web.
+   * Activado: usa producción. Al activarlo, Odoo también publica el proveedor.
+#. Revisar que el proveedor esté publicado para que aparezca en el sitio web.
 
 Credenciales de prueba
 ~~~~~~~~~~~~~~~~~~~~~~
