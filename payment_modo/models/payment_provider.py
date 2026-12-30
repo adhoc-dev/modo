@@ -125,13 +125,13 @@ class PaymentProvider(models.Model):
     # === CRUD METHODS === #
 
     def write(self, vals):
-        """Override to drop the cached token and signing keys when the environment may change.
+        """Override to drop the cached token and signing keys when the environment changes.
 
         Preprod and production have different keys: the ones cached in test mode must never
-        verify a webhook once the provider is enabled, and the other way around.
+        verify a webhook once the provider goes live, and the other way around.
         """
-        if "state" in vals:
-            changed = self.filtered(lambda p: p.code == "modo" and p.state != vals["state"])
+        if "is_live" in vals:
+            changed = self.filtered(lambda p: p.code == "modo" and p.is_live != vals["is_live"])
             res = super().write(vals)
             changed.sudo().write(
                 {
@@ -176,9 +176,9 @@ class PaymentProvider(models.Model):
     # === BUSINESS METHODS === #
 
     @api.model
-    def _get_compatible_providers(self, *args, is_validation=False, report=None, **kwargs):
+    def _find_available_providers(self, *args, is_validation=False, report=None, **kwargs):
         """Override of `payment` to filter out MODO for validation operations (no tokenization)."""
-        providers = super()._get_compatible_providers(*args, is_validation=is_validation, report=report, **kwargs)
+        providers = super()._find_available_providers(*args, is_validation=is_validation, report=report, **kwargs)
         if is_validation:
             unfiltered = providers
             providers = providers.filtered(lambda p: p.code != "modo")
@@ -193,7 +193,7 @@ class PaymentProvider(models.Model):
     def _modo_get_environment(self):
         """Return 'enabled' (producción) o 'test' (preproducción)."""
         self.ensure_one()
-        return "enabled" if self.state == "enabled" else "test"
+        return "enabled" if self.is_live else "test"
 
     def _modo_get_site_url(self):
         self.ensure_one()
