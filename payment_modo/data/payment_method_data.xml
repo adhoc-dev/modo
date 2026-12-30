@@ -4,6 +4,7 @@
     <record id="payment_method_modo" model="payment.method">
         <field name="name">MODO y Apps Bancarias</field>
         <field name="code">modo</field>
+        <field name="provider_id" ref="payment_provider_modo"/>
         <field name="sequence">10</field>
         <field name="active">True</field>
         <field name="image" type="bytes" file="payment_modo/static/description/icon.png"/>

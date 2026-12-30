@@ -7,7 +7,6 @@
         <field name="image_128" type="bytes" file="payment_modo/static/description/icon.png"/>
         <field name="module_id" ref="base.module_payment_modo"/>
         <field name="redirect_form_view_id" ref="redirect_form"/>
-        <field name="payment_method_ids" eval="[Command.set([ref('payment_method_modo')])]"/>
     </record>
 
 </odoo>
