@@ -2,6 +2,7 @@ import json
 from unittest.mock import patch
 from urllib.parse import urlencode
 
+import requests
 from odoo.addons.payment.controllers.payment_status import PaymentStatus
 from odoo.addons.payment.tests.http_common import PaymentHttpCommon
 from odoo.exceptions import ValidationError
@@ -148,3 +149,36 @@ class TestModoSecurity(PaymentHttpCommon):
         self.assertFalse(self.provider.modo_access_token)
         self.assertFalse(self.provider.modo_jwks)
         self.assertFalse(self.provider.modo_jwks_date)
+
+    def test_credentials_and_personal_data_are_not_logged(self):
+        def send(session, request, **kwargs):
+            response = requests.Response()
+            response.status_code = 200
+            response._content = b'{"access_token": "secret-token", "expires_in": 604800}'
+            response.request, response.url = request, request.url
+            return response
+
+        self.provider.modo_password = "secret-password"
+        with (
+            patch.object(requests.Session, "send", send),
+            self.assertLogs("odoo.addons.payment.models.payment_provider", "INFO") as api_logs,
+        ):
+            self.provider._modo_fetch_access_token(force=True)
+        self.assertEqual(self.provider.modo_access_token, "secret-token")
+
+        tx = self._create_paid_request()
+        body = {
+            "id": "pr-1",
+            "status": "ACCEPTED",
+            "transaction_data": {"first_name": "secret-name", "dni": "secret-dni", "last_digits": "secret-digits"},
+            "signature": {"payload": "secret-payload"},
+        }
+        with (
+            patch.object(type(self.provider), "_modo_verify_webhook", return_value=True),
+            self.assertLogs("odoo.addons.payment_modo.controllers.main", "INFO") as webhook_logs,
+        ):
+            self._make_json_request(self._build_url(const.WEBHOOK_ROUTE), data=body)
+        output = "\n".join(api_logs.output + webhook_logs.output)
+        self.assertIn("[REDACTED]", output)
+        self.assertIn(tx.provider_reference, output)
+        self.assertNotIn("secret-", output)
