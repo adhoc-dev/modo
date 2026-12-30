@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:09+0000\n"
-"PO-Revision-Date: 2026-12-30 11:09+0000\n"
+"POT-Creation-Date: 2026-12-30 12:26+0000\n"
+"PO-Revision-Date: 2026-12-30 12:26+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -352,6 +352,14 @@ msgid "MODO"
 msgstr ""
 
 #. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_provider.py:0
+msgid ""
+"MODO rechazó el pedido.\n"
+"%s"
+msgstr ""
+
+#. module: payment_modo
 #: model:payment.method,name:payment_modo.payment_method_modo
 msgid "MODO y Apps Bancarias"
 msgstr ""
@@ -375,6 +383,12 @@ msgstr "JWKS de MODO"
 #: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_jwks_date
 msgid "Modo Jwks Date"
 msgstr "Fecha del JWKS de MODO"
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_provider.py:0
+msgid "No se pudo establecer la conexión con MODO."
+msgstr ""
 
 #. module: payment_modo
 #: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_merchant_name
