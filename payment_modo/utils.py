@@ -2,13 +2,24 @@
 
 import base64
 import json
+import ssl
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+from requests.adapters import HTTPAdapter
+from urllib3.util.ssl_ import create_urllib3_context
 
 _HASHES = {"256": hashes.SHA256, "384": hashes.SHA384, "512": hashes.SHA512}
+
+
+class TLS13Adapter(HTTPAdapter):
+    """Transport that only accepts TLS 1.3. The certificates are still verified."""
+
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs["ssl_context"] = create_urllib3_context(ssl_minimum_version=ssl.TLSVersion.TLSv1_3)
+        return super().init_poolmanager(*args, **kwargs)
 
 
 def _b64d(value):
