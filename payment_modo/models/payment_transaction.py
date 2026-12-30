@@ -59,7 +59,7 @@ class PaymentTransaction(models.Model):
 
     @api.model
     def _modo_get_external_prefix(self):
-        uuid = self.env["ir.config_parameter"].sudo().get_param("database.uuid") or ""
+        uuid = self.env["ir.config_parameter"].sudo().get_str("database.uuid")
         return uuid.replace("-", "")[:8]
 
     @api.model
@@ -137,18 +137,13 @@ class PaymentTransaction(models.Model):
             f"/v2/payment-requests/{source.provider_reference}/refund",
             json=payload,
         )
-        status = (response or {}).get("status") if isinstance(response, dict) else None
-        if not status:
-            _logger.warning("MODO no informó el estado de la devolución %s: queda pendiente.", self.reference)
-            self._set_pending()
-            return
-        self._process(
-            "modo",
+        status = response.get("status") if isinstance(response, dict) else None
+        self._record(
             {
                 "reference": self.reference,
                 "id": source.provider_reference,
                 "status": status,
-            },
+            }
         )
 
     # === PROCESSING === #
@@ -187,6 +182,10 @@ class PaymentTransaction(models.Model):
             self.provider_reference = payment_data["id"]
 
         status = (payment_data.get("status") or "").upper()
+        if not status and self.operation == "refund":
+            _logger.warning("MODO no informó el estado de la devolución %s: queda pendiente.", self.reference)
+            self._set_pending()
+            return
         if not status:
             self._set_error(_("Se recibieron datos sin estado."))
             return

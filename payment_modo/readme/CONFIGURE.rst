@@ -12,7 +12,7 @@ Configuración del proveedor
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #. Ir a *Facturación ‣ Configuración ‣ Proveedores de pago* (o *Sitio web ‣ Configuración ‣ Proveedores de pago*) y abrir **MODO**.
-#. En la pestaña *Credenciales* completar:
+#. En la pestaña *Configuración* completar:
 
    * **Usuario MODO** y **Contraseña MODO**: las credenciales entregadas por MODO.
    * **Nombre del comercio**: se envía en el header ``User-Agent`` de todos los requests
@@ -25,11 +25,11 @@ Configuración del proveedor
      sin interés, o ``CCI``, con interés). Para otras combinaciones elegir *Otro (personalizado)*
      y escribir el ``cc_code``, encadenando opciones con guion (ejemplo: ``3CSI-6CSI-9CSI-12CSI``).
 #. Presionar **Verificar credenciales**. Debe informar que son correctas.
-#. Elegir el estado:
+#. Elegir el ambiente con el campo **Producción** (*Live*):
 
-   * **Modo de prueba**: usa el ambiente de preproducción de MODO.
-   * **Habilitado**: usa producción.
-#. Publicar el proveedor para que aparezca en el sitio web.
+   * Desactivado (modo de prueba): usa el ambiente de preproducción de MODO.
+   * Activado: usa producción. Al activarlo, Odoo también publica el proveedor.
+#. Revisar que el proveedor esté publicado para que aparezca en el sitio web.
 
 Credenciales de prueba
 ~~~~~~~~~~~~~~~~~~~~~~

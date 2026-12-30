@@ -7,7 +7,7 @@ RETURN_SUCCESS_ROUTE = "/payment/modo/return/success"
 RETURN_ERROR_ROUTE = "/payment/modo/return/error"
 WEBHOOK_ROUTE = "/payment/modo/webhook"
 
-# URLs base por ambiente (state del provider: 'test' -> preprod, 'enabled' -> producción).
+# URLs base por ambiente (modo del provider: de prueba -> preprod, `is_live` -> producción).
 API_URLS = {
     "test": "https://merchants.preprod.playdigital.com.ar",
     "enabled": "https://merchants.playdigital.com.ar",
