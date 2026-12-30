@@ -1,6 +1,6 @@
 {
     "name": "Payment Provider: MODO",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "category": "Accounting/Payment Providers",
     "sequence": 350,
     "summary": "Cobros con MODO y Apps Bancarias (Botón de pago SDK v2, redirección al Site de pagos).",
@@ -15,5 +15,5 @@
     "uninstall_hook": "uninstall_hook",
     "author": "Francisco Sulé, Plugberry",
     "license": "LGPL-3",
-    "installable": False,
+    "installable": True,
 }
