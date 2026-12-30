@@ -1,6 +1,21 @@
+from odoo.addons.payment.const import SENSITIVE_KEYS as PAYMENT_SENSITIVE_KEYS
 from odoo.tools import LazyTranslate
 
 _lt = LazyTranslate(__name__)
+
+# Credentials and personal data of the customer that must not reach the logs.
+SENSITIVE_KEYS = {
+    "password",
+    "access_token",
+    "transaction_token",
+    "first_name",
+    "last_name",
+    "dni",
+    "bin",
+    "last_digits",
+    "card_authorization_code",
+}
+PAYMENT_SENSITIVE_KEYS.update(SENSITIVE_KEYS)
 
 # Rutas propias del módulo.
 RETURN_SUCCESS_ROUTE = "/payment/modo/return/success"

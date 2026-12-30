@@ -9,7 +9,7 @@ from werkzeug.exceptions import Forbidden
 
 from .. import const
 
-_logger = get_payment_logger(__name__)
+_logger = get_payment_logger(__name__, const.SENSITIVE_KEYS)
 
 
 class ModoController(http.Controller):
@@ -54,7 +54,10 @@ class ModoController(http.Controller):
         :return: String vacío (HTTP 200) para confirmar la recepción.
         """
         body = request.get_json_data()
-        _logger.info("Notificación recibida de MODO:\n%s", pprint.pformat(body))
+        # The signature carries a copy of the payment data in base64.
+        _logger.info(
+            "Notificación recibida de MODO:\n%s", pprint.pformat({k: v for k, v in body.items() if k != "signature"})
+        )
         tx_sudo = self._modo_find_webhook_transaction(body)
         if not tx_sudo:
             return ""

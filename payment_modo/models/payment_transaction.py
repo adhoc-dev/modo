@@ -12,7 +12,7 @@ from odoo.tools.urls import urljoin
 
 from .. import const
 
-_logger = get_payment_logger(__name__)
+_logger = get_payment_logger(__name__, const.SENSITIVE_KEYS)
 
 
 class PaymentTransaction(models.Model):
