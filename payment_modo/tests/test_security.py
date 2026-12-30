@@ -1,7 +1,9 @@
 import json
 from unittest.mock import patch
+from urllib.parse import urlencode
 
 from odoo.addons.payment.tests.http_common import PaymentHttpCommon
+from odoo.exceptions import ValidationError
 from odoo.fields import Datetime
 from odoo.tests import tagged
 from odoo.tools import mute_logger
@@ -26,15 +28,19 @@ class TestModoSecurity(PaymentHttpCommon):
         )
         cls.amount = 1000.0
 
+    def setUp(self):
+        super().setUp()
+        self._disable_process_patcher()
+
     def _post_webhook(self, body):
         url = self._build_url(const.WEBHOOK_ROUTE)
         with patch.object(type(self.provider), "_modo_verify_webhook", return_value=True):
             self._make_json_request(url, data=dict(body, signature={}))
+        self._run_processing()
 
     def _create_paid_request(self):
         tx = self._create_transaction("redirect")
-        tx.provider_reference = "pr-1"
-        return tx
+        return self._update_transaction(tx, provider_reference="pr-1")
 
     @mute_logger("odoo.addons.payment_modo.controllers.main", "odoo.addons.payment.models.payment_transaction")
     def test_webhook_is_bound_to_the_payment_request(self):
@@ -67,20 +73,41 @@ class TestModoSecurity(PaymentHttpCommon):
     def test_refunded_status_does_not_confirm_a_payment(self):
         tx = self._create_paid_request()
         for status in const.TRANSACTION_STATUS_MAPPING["refunded"]:
-            tx._process("modo", {"reference": tx.reference, "id": "pr-1", "status": status})
+            tx._record({"reference": tx.reference, "id": "pr-1", "status": status})
+            self._run_processing()
             self.assertNotEqual(tx.state, "done")
 
     @mute_logger("odoo.addons.payment_modo.models.payment_transaction")
     def test_refund_follows_modo_answer(self):
         source = self._create_paid_request()
-        source._set_done()
+        source.with_context(payment_safe_write=True)._set_done()
         for answer, state in (({}, "pending"), ({"status": "REJECTED"}, "error"), ({"status": "ACCEPTED"}, "done")):
             refund = source._create_child_transaction(source.amount, is_refund=True)
             with patch.object(type(refund), "_send_api_request", return_value=answer):
                 refund._send_refund_request()
+            self._run_processing()
             self.assertEqual(refund.state, state, f"MODO answered {answer}")
 
-    def test_state_change_drops_token_and_signing_keys(self):
+    @mute_logger("odoo.addons.payment_modo.controllers.main")
+    def test_error_return_does_not_wait_for_the_processing(self):
+        """The redirection follows MODO's answer: the cron has not processed the transaction yet."""
+        for answer, location in (
+            ({"status": "REJECTED"}, "/shop/payment?modo_error=rejected"),
+            ({"status": "PROCESSING"}, "/shop/payment?modo_error=abandoned"),
+            ({"status": "ACCEPTED"}, "/payment/status"),
+            (ValidationError("No data"), "/shop/payment?modo_error=abandoned"),
+        ):
+            with self.subTest(answer=answer):
+                reference = f"modo-{location}-{answer}"
+                tx = self._create_transaction("redirect", reference=reference, landing_route="/shop/payment/validate")
+                self._update_transaction(tx, provider_reference="pr-1")
+                url = self._build_url(const.RETURN_ERROR_ROUTE)
+                with patch.object(type(tx), "_send_api_request", side_effect=[answer]):
+                    response = self.url_open(f"{url}?{urlencode({'ref': reference})}", allow_redirects=False)
+                self.assertEqual(tx.state, "draft")
+                self.assertTrue(response.headers["Location"].endswith(location), response.headers["Location"])
+
+    def test_live_mode_change_drops_token_and_signing_keys(self):
         self.provider.sudo().write(
             {
                 "modo_access_token": "token",
@@ -89,7 +116,7 @@ class TestModoSecurity(PaymentHttpCommon):
                 "modo_jwks_date": Datetime.now(),
             }
         )
-        self.provider.state = "enabled"
+        self.provider.is_live = True
         self.assertFalse(self.provider.modo_access_token)
         self.assertFalse(self.provider.modo_jwks)
         self.assertFalse(self.provider.modo_jwks_date)

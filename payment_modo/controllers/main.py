@@ -29,9 +29,11 @@ class ModoController(http.Controller):
         """
         _logger.info("Retorno de error/abandono desde MODO: ref=%s", ref)
         tx_sudo = self._sync_from_api(ref)
-        if tx_sudo and tx_sudo.state != "done" and tx_sudo.landing_route == "/shop/payment/validate":
-            reason = "rejected" if tx_sudo.state == "error" else "abandoned"
-            return request.redirect(f"/shop/payment?modo_error={reason}")
+        if tx_sudo and tx_sudo.landing_route == "/shop/payment/validate":
+            state = self._modo_get_expected_state(tx_sudo)
+            if state != "done":
+                reason = "rejected" if state == "error" else "abandoned"
+                return request.redirect(f"/shop/payment?modo_error={reason}")
         return request.redirect("/payment/status")
 
     @http.route(const.WEBHOOK_ROUTE, type="http", methods=["POST"], auth="public", csrf=False)
@@ -51,7 +53,7 @@ class ModoController(http.Controller):
             raise Forbidden()
         payment_data = {k: v for k, v in body.items() if k != "signature"}
         payment_data["reference"] = tx_sudo.reference
-        tx_sudo._process("modo", payment_data)
+        tx_sudo._record(payment_data)
         return ""
 
     @staticmethod
@@ -86,8 +88,20 @@ class ModoController(http.Controller):
         return tx_sudo
 
     @staticmethod
+    def _modo_get_expected_state(tx_sudo):
+        """Return the state of the transaction once its pending payment data are processed.
+
+        The cron processes them in another transaction, so the result is not visible in this request.
+        """
+        payment_data = tx_sudo.payment_data_ids[-1:]
+        if tx_sudo.state == "done" or not payment_data:
+            return tx_sudo.state
+        status = (payment_data.payload.get("status") or "").upper()
+        return next((state for state, codes in const.TRANSACTION_STATUS_MAPPING.items() if status in codes), "error")
+
+    @staticmethod
     def _sync_from_api(reference):
-        """Consulta `GET /v2/payment-requests/{id}/data` y procesa el resultado si ya existe."""
+        """Consulta `GET /v2/payment-requests/{id}/data` y registra el resultado si ya existe."""
         if not reference:
             return None
         tx_sudo = request.env["payment.transaction"].sudo()._search_by_reference("modo", {"reference": reference})
@@ -102,12 +116,11 @@ class ModoController(http.Controller):
             # Solo se consultan pagos aprobados/rechazados/devueltos: si no hay datos, el cierre
             # llegará por webhook.
             return tx_sudo
-        tx_sudo._process(
-            "modo",
+        tx_sudo._record(
             dict(
                 data,
                 reference=tx_sudo.reference,
                 id=tx_sudo.provider_reference,
-            ),
+            )
         )
         return tx_sudo

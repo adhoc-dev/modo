@@ -83,7 +83,7 @@ class TestModo(PaymentCommon):
 
     @mute_logger("odoo.addons.payment_modo.models.payment_transaction")
     def test_rendering_values_redirect_to_site(self):
-        tx = self._create_transaction("redirect")
+        tx = self._create_transaction("redirect").with_context(payment_safe_write=True)
         with patch.object(
             self.env.registry["payment.provider"],
             "_send_api_request",
@@ -97,24 +97,30 @@ class TestModo(PaymentCommon):
 
     def test_minimum_amount(self):
         self.modo.modo_gateway = "getnet"
-        tx = self._create_transaction("redirect", amount=100.0)
+        tx = self._create_transaction("redirect", amount=100.0).with_context(payment_safe_write=True)
         self.assertEqual(tx._get_specific_rendering_values({}), {})
         self.assertEqual(tx.state, "error")
 
     def test_status_flow_and_idempotency(self):
+        self._disable_process_patcher()
         tx = self._create_transaction("redirect")
         data = {"reference": tx.reference, "id": "uuid-1"}
-        tx._process("modo", dict(data, status="PROCESSING"))
+        tx._record(dict(data, status="PROCESSING"))
+        self._run_processing()
         self.assertEqual(tx.state, "pending")
-        tx._process("modo", dict(data, status="ACCEPTED"))
+        tx._record(dict(data, status="ACCEPTED"))
+        self._run_processing()
         self.assertEqual(tx.state, "done")
-        tx._process("modo", dict(data, status="ACCEPTED"))  # Webhook retry.
+        tx._record(dict(data, status="ACCEPTED"))  # Webhook retry.
+        self._run_processing()
         self.assertEqual(tx.state, "done")
 
     @mute_logger("odoo.addons.payment_modo.models.payment_transaction")
     def test_rejected(self):
+        self._disable_process_patcher()
         tx = self._create_transaction("redirect")
-        tx._process("modo", {"reference": tx.reference, "status": "REJECTED"})
+        tx._record({"reference": tx.reference, "status": "REJECTED"})
+        self._run_processing()
         self.assertEqual(tx.state, "error")
 
     @mute_logger("odoo.addons.payment_modo.models.payment_provider")
