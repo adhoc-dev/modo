@@ -193,7 +193,10 @@ class PaymentTransaction(models.Model):
         if self.state == "done" and self.operation != "refund":
             return  # Idempotencia ante reintentos de webhook / retornos duplicados.
 
-        if status in const.TRANSACTION_STATUS_MAPPING["pending"]:
+        if status in const.TRANSACTION_STATUS_MAPPING["draft"] and self.operation != "refund":
+            return  # The customer hasn't paid yet: a pending transaction would drop the cart.
+
+        if status in const.TRANSACTION_STATUS_MAPPING["pending"] + const.TRANSACTION_STATUS_MAPPING["draft"]:
             self._set_pending()
         elif status in const.TRANSACTION_STATUS_MAPPING["done"]:
             self._set_done()

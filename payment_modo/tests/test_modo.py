@@ -107,6 +107,10 @@ class TestModo(PaymentCommon):
         self._disable_process_patcher()
         tx = self._create_transaction("redirect")
         data = {"reference": tx.reference, "id": "uuid-1"}
+        for status in ("CREATED", "SCANNED"):  # Not paid yet: the customer keeps the cart.
+            tx._record(dict(data, status=status))
+            self._run_processing()
+            self.assertEqual(tx.state, "draft")
         tx._record(dict(data, status="PROCESSING"))
         self._run_processing()
         self.assertEqual(tx.state, "pending")

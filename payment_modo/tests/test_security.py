@@ -95,7 +95,9 @@ class TestModoSecurity(PaymentHttpCommon):
         """The redirection follows MODO's answer: the cron has not processed the transaction yet."""
         for answer, location in (
             ({"status": "REJECTED"}, "/shop/payment?modo_error=rejected"),
-            ({"status": "PROCESSING"}, "/shop/payment?modo_error=abandoned"),
+            ({"status": "CREATED"}, "/shop/payment?modo_error=abandoned"),
+            ({"status": "SCANNED"}, "/shop/payment?modo_error=abandoned"),
+            ({"status": "PROCESSING"}, "/payment/status"),
             ({"status": "ACCEPTED"}, "/payment/status"),
             (ValidationError("No data"), "/shop/payment?modo_error=abandoned"),
         ):
@@ -125,9 +127,13 @@ class TestModoSecurity(PaymentHttpCommon):
     def test_success_return_without_data_is_pending_only_for_its_customer(self):
         tx = self._create_paid_request()
         url = f"{self._build_url(const.RETURN_SUCCESS_ROUTE)}?{urlencode({'ref': tx.reference})}"
-        for monitored_tx_id, state in ((False, "draft"), (tx.id, "pending")):
+        for monitored_tx_id, answer, state in (
+            (False, ValidationError("No data"), "draft"),
+            (False, {"status": "SCANNED"}, "draft"),
+            (tx.id, {"status": "SCANNED"}, "pending"),
+        ):
             self.authenticate(None, None, session_extra={PaymentStatus.MONITORED_TX_ID_KEY: monitored_tx_id})
-            with patch.object(type(tx), "_send_api_request", side_effect=ValidationError("No data")):
+            with patch.object(type(tx), "_send_api_request", side_effect=[answer]):
                 self.url_open(url, allow_redirects=False)
             self._run_processing()
             self.assertEqual(tx.state, state)

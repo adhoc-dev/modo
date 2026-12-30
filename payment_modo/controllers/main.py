@@ -19,12 +19,12 @@ class ModoController(http.Controller):
         webhook), pero se consulta a MODO para actualizar la transacción sin esperar."""
         _logger.info("Retorno exitoso desde MODO: ref=%s", ref)
         tx_sudo = self._sync_from_api(ref)
-        # Without data yet, a draft transaction would send the customer back to the shop. Only for the
-        # transaction of this session, because the reference can be guessed.
+        # Without a payment in progress yet, a draft transaction would send the customer back to the
+        # shop. Only for the transaction of this session, because the reference can be guessed.
         if (
             tx_sudo
             and tx_sudo.state == "draft"
-            and not tx_sudo.payment_data_ids
+            and self._modo_get_expected_state(tx_sudo) == "draft"
             and request.session.get(PaymentStatus.MONITORED_TX_ID_KEY) == tx_sudo.id
         ):
             tx_sudo._record({"reference": tx_sudo.reference, "status": "PROCESSING"})
@@ -41,7 +41,7 @@ class ModoController(http.Controller):
         tx_sudo = self._sync_from_api(ref)
         if tx_sudo and tx_sudo.landing_route == "/shop/payment/validate":
             state = self._modo_get_expected_state(tx_sudo)
-            if state != "done":
+            if state not in ("done", "pending"):
                 reason = "rejected" if state == "error" else "abandoned"
                 return request.redirect(f"/shop/payment?modo_error={reason}")
         return request.redirect("/payment/status")
@@ -113,7 +113,7 @@ class ModoController(http.Controller):
                 next((state for state, codes in const.TRANSACTION_STATUS_MAPPING.items() if status in codes), "error")
             )
         # A later status never reverts a confirmed payment, nor takes a rejected one back to pending.
-        return next((state for state in ("done", "error") if state in states), states[-1])
+        return next((state for state in ("done", "error", "pending") if state in states), "draft")
 
     @staticmethod
     def _sync_from_api(reference):
