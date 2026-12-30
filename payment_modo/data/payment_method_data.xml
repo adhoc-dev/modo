@@ -6,7 +6,7 @@
         <field name="code">modo</field>
         <field name="sequence">10</field>
         <field name="active">True</field>
-        <field name="image" type="base64" file="payment_modo/static/description/icon.png"/>
+        <field name="image" type="bytes" file="payment_modo/static/description/icon.png"/>
         <field name="support_tokenization">False</field>
         <field name="support_express_checkout">False</field>
         <field name="support_manual_capture">none</field>
