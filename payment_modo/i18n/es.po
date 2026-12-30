@@ -1,0 +1,496 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* payment_modo
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 12:26+0000\n"
+"PO-Revision-Date: 2026-12-30 12:26+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=3; plural=(n == 1) ? 0 : ((n != 0 && n % 1000000 == 0) ? 1 : 2);\n"
+"Language: es\n"
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_cc_code_preset__1csi
+msgid "1 pago, sin interés (1CSI)"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_cc_code_preset__3csi
+msgid "3 cuotas sin interés (3CSI)"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_cc_code_preset__3cci-6cci
+msgid "3 y 6 cuotas con interés (3CCI-6CCI)"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_cc_code_preset__3csi-6csi
+msgid "3 y 6 cuotas sin interés (3CSI-6CSI)"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_cc_code_preset__3csi-6csi-9csi-12csi
+msgid "3, 6, 9 y 12 cuotas sin interés (3CSI-6CSI-9CSI-12CSI)"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_cc_code_preset__6csi
+msgid "6 cuotas sin interés (6CSI)"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.module.module,description:base.module_payment_modo
+msgid ""
+"=====================\n"
+"MODO Payment Provider\n"
+"=====================\n"
+"\n"
+".. Archivo armado a partir de los fragmentos de readme/ (estilo OCA).\n"
+"   Editar los fragmentos y regenerar; no modificar este archivo a mano.\n"
+"\n"
+".. |badge1| image:: https://img.shields.io/badge/licence-LGPL--3-blue.png\n"
+"    :target: http://www.gnu.org/licenses/lgpl-3.0-standalone.html\n"
+"    :alt: License: LGPL-3\n"
+".. |badge2| image:: https://img.shields.io/badge/github-frsuleGH%2Fpayment_modo-lightgray.png?logo=github\n"
+"    :target: https://github.com/frsuleGH/payment_modo/tree/19.0\n"
+"    :alt: frsuleGH/payment_modo\n"
+"\n"
+"|badge1| |badge2|\n"
+"\n"
+"Proveedor de pago para **MODO** (Botón de pago SDK v2), pensado para tiendas Odoo en Argentina.\n"
+"\n"
+"El comprador elige **MODO y Apps Bancarias** en el checkout, es redirigido al Site de pagos de\n"
+"MODO y paga con la app de su banco (QR en desktop, selección de app en mobile).\n"
+"\n"
+"Características:\n"
+"\n"
+"* La payment request se crea siempre desde el backend; las credenciales nunca llegan al frontend.\n"
+"* Token de MODO cacheado en el proveedor (dura una semana; el límite es de 10 pedidos cada 10 minutos).\n"
+"* Webhook con verificación de la firma JWS contra las JWKS de MODO.\n"
+"* Retorno del comprador (``callbackSuccess`` / ``callback``) con consulta a ``GET /data``.\n"
+"  Si el pago fue rechazado o abandonado, el checkout web vuelve al paso de pago con un aviso para reintentar.\n"
+"* Devoluciones totales y parciales a través de la API de MODO.\n"
+"* Solo ARS. Monto mínimo según el gateway.\n"
+"\n"
+"**Tabla de contenidos**\n"
+"\n"
+".. contents::\n"
+"   :local:\n"
+"\n"
+"Configuración\n"
+"=============\n"
+"\n"
+"Requisitos\n"
+"~~~~~~~~~~\n"
+"\n"
+"* Estar dado de alta en un gateway soportado por MODO (Decidir / Decidir Plus, IPG / Fiserv,\n"
+"  Getnet o Line) y haber pedido las credenciales a MODO. Llegan por mail en 48 h hábiles\n"
+"  con ``username``, ``password`` y los ``processor_code``.\n"
+"* Para vender desde el sitio web, instalar además ``website_sale``.\n"
+"* La moneda de venta del sitio debe ser **ARS** y el comprador debe tener dirección en Argentina.\n"
+"* La integración con el backend de MODO **no funciona con una VPN activa**.\n"
+"\n"
+"Configuración del proveedor\n"
+"~~~~~~~~~~~~~~~~~~~~~~~~~~~\n"
+"\n"
+"#. Ir a *Facturación ‣ Configuración ‣ Proveedores de pago* (o *Sitio web ‣ Configuración ‣ Proveedores de pago*) y abrir **MODO**.\n"
+"#. En la pestaña *Configuración* completar:\n"
+"\n"
+"   * **Usuario MODO** y **Contraseña MODO**: las credenciales entregadas por MODO.\n"
+"   * **Nombre del comercio**: se envía en el header ``User-Agent`` de todos los requests\n"
+"     (MODO rechaza los que no lo traen).\n"
+"   * **Gateway**: el gateway al que está integrado el comercio. Define el monto mínimo\n"
+"     por pago (Decidir y Line: $30, IPG: $0,01, Getnet: $400).\n"
+"   * **Processor code**: el código de configuración del gateway informado por MODO (por ejemplo ``P1019``\n"
+"     para Decidir en test).\n"
+"   * **Condición de cuotas (cc_code)**: cuotas que verá el comprador. Es el código de cuota del adquirente\n"
+"     más ``CSI`` (sin interés) o ``CCI`` (con interés); varias opciones se encadenan con guion.\n"
+"     Ejemplos: ``1CSI``, ``3CSI-6CSI-9CSI-12CSI``.\n"
+"#. Presionar **Verificar credenciales**. Debe informar que son correctas.\n"
+"#. Elegir el ambiente con el campo **Producción** (*Live*):\n"
+"\n"
+"   * Desactivado (modo de prueba): usa el ambiente de preproducción de MODO.\n"
+"   * Activado: usa producción. Al activarlo, Odoo también publica el proveedor.\n"
+"#. Revisar que el proveedor esté publicado para que aparezca en el sitio web.\n"
+"\n"
+"Credenciales de prueba\n"
+"~~~~~~~~~~~~~~~~~~~~~~\n"
+"\n"
+"MODO publica credenciales genéricas de preproducción en su documentación (usuario\n"
+"``PLAYDIGITAL SA-318979-preprod``). Processor codes: Decidir ``P1019``, IPG ``P1097``,\n"
+"Getnet ``P1240``, Line ``P1020``. Como son compartidas por todos los integradores,\n"
+"el módulo prefija el ``external_intention_id`` con un identificador de la base de datos\n"
+"para evitar colisiones.\n"
+"\n"
+"Webhook\n"
+"~~~~~~~\n"
+"\n"
+"El cierre confiable del pago es el webhook de MODO, no el retorno del navegador.\n"
+"\n"
+"* Configurar ``web.base.url`` con una URL **pública y con HTTPS**. El módulo envía en cada payment request\n"
+"  la URL ``<web.base.url>/payment/modo/webhook``.\n"
+"* Si ``web.base.url`` no es pública (``localhost``, IP privada, dominios ``.local``), MODO rechazaría\n"
+"  el request; en ese caso el módulo omite el webhook y el estado se actualiza solo cuando el comprador vuelve\n"
+"  al sitio. Para pruebas en local se puede usar un túnel (ngrok, cloudflared).\n"
+"* El webhook se responde con HTTP 200; una firma inválida responde 403.\n"
+"\n"
+"Cuotas por categoría de producto\n"
+"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n"
+"\n"
+"Para ofrecer cuotas distintas según el carrito, sobrescribir ``payment.transaction._modo_get_cc_code()``\n"
+"y devolver el ``cc_code`` correspondiente.\n"
+"\n"
+"Uso\n"
+"===\n"
+"\n"
+"Pago desde el sitio web\n"
+"~~~~~~~~~~~~~~~~~~~~~~~\n"
+"\n"
+"#. Agregar productos al carrito y avanzar hasta el paso de pago.\n"
+"#. Elegir **MODO y Apps Bancarias** y presionar *Pay now*.\n"
+"#. El comprador es redirigido al Site de pagos de MODO y paga con su app bancaria.\n"
+"#. Al volver, el pedido se confirma. Si el pago fue rechazado o abandonado, se vuelve al paso\n"
+"   de pago con un aviso y se puede reintentar (cada intento genera una nueva payment request).\n"
+"\n"
+"Devoluciones\n"
+"~~~~~~~~~~~~\n"
+"\n"
+"Desde la transacción de pago, usar el botón de devolución (total o parcial). Toda devolución\n"
+"se hace por la API de MODO; si se gestiona por fuera, MODO no actualiza el estado. Restricciones\n"
+"por gateway: Getnet aplica D+1 y Payway con cuenta bancaria solo admite devolución total.\n"
+"\n"
+"Pruebas en preproducción\n"
+"~~~~~~~~~~~~~~~~~~~~~~~~\n"
+"\n"
+"* El QR de preproducción solo lo lee la **app de stage de MODO** (Android, distribuida por\n"
+"  Firebase App Tester). Los bancos reales no lo reconocen.\n"
+"* En la app: código SMS ``000000``; tarjeta de prueba con CVV ``123`` y vencimiento ``01/31``.\n"
+"* Para forzar rechazos, el monto del pedido debe ser uno de la tabla de MODO; por ejemplo\n"
+"  ``25.64`` devuelve ``INSUFFICIENT_FUNDS`` y ``25.61`` devuelve ``DENIED``.\n"
+"* Cada payment request vence a los 10 minutos y es de un solo uso.\n"
+"\n"
+"Pendientes / limitaciones conocidas\n"
+"===================================\n"
+"\n"
+"* Confirmar con un webhook real de MODO el payload completo; la documentación no detalla sus campos\n"
+"  y la búsqueda de la transacción asume ``external_intention_id``, ``message`` o el ``id`` de la payment request.\n"
+"* La documentación de MODO es inconsistente entre ``ACCEPTED`` y ``APPROVED``; ambos se tratan como aprobado.\n"
+"* El monto no se valida contra la respuesta de MODO, porque informa el monto de las cuotas,\n"
+"  que puede incluir interés.\n"
+"* No se envían ``customer`` ni ``items`` en la payment request (son opcionales).\n"
+"* Cron de reconciliación que consulte ``GET /data`` para las transacciones pendientes.\n"
+"* Retorno con aviso de reintento también para el portal (facturas, presupuestos y links de pago).\n"
+"* Punto de venta: probar con ``pos_online_payment``; el cobro presencial (terminal o QR dinámico)\n"
+"  requiere la documentación del canal presencial de MODO.\n"
+"* No soporta tokenización ni operaciones de validación.\n"
+"\n"
+"Bug Tracker\n"
+"===========\n"
+"\n"
+"Los bugs se gestionan en `GitHub Issues <https://github.com/frsuleGH/payment_modo/issues>`_.\n"
+"Antes de reportar, verificá que no esté ya informado.\n"
+"\n"
+"Créditos\n"
+"========\n"
+"\n"
+"Autores\n"
+"~~~~~~~\n"
+"\n"
+"* Francisco Sulé\n"
+"\n"
+"Colaboradores\n"
+"~~~~~~~~~~~~~\n"
+"\n"
+"* Francisco Sulé\n"
+"\n"
+"Este módulo es parte del proyecto `frsuleGH/payment_modo <https://github.com/frsuleGH/payment_modo/tree/19.0>`_ (rama 19.0).\n"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.module.module,summary:base.module_payment_modo
+msgid ""
+"Cobros con MODO y Apps Bancarias (Botón de pago SDK v2, redirección al Site "
+"de pagos)."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__code
+msgid "Code"
+msgstr "Código"
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_cc_code_preset
+msgid "Condición de cuotas"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,help:payment_modo.field_payment_provider__modo_processor_code
+msgid ""
+"Configuración del gateway informada por MODO (ej. P1019 en test para "
+"Decidir)."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_password
+msgid "Contraseña MODO"
+msgstr ""
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_provider.py:0
+msgid "Credenciales verificadas correctamente."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_cc_code_preset__13csi-16csi
+msgid "Cuota MiPyME 3 y 6 — solo Decidir/Decidir+ (13CSI-16CSI)"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,help:payment_modo.field_payment_provider__modo_cc_code_preset
+msgid ""
+"Cuotas que verá el comprador. Con interés (CCI) lo absorbe el comprador; sin"
+" interés (CSI) lo absorbe el comercio o el banco. Para otras combinaciones "
+"elegí 'Otro (personalizado)'. Se puede variar por pedido sobrescribiendo "
+"`_modo_get_cc_code` en la transacción."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,help:payment_modo.field_payment_provider__modo_cc_code_custom
+msgid ""
+"Código de cuota + CSI o CCI; varias opciones se encadenan con guion. Ej: "
+"3CSI-6CSI-9CSI-12CSI. Ver la planilla de condiciones comerciales de MODO."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_gateway__decidir
+msgid "Decidir / Decidir Plus"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__display_name
+#: model:ir.model.fields,field_description:payment_modo.field_payment_transaction__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_transaction.py:0
+msgid "El monto mínimo para pagar con MODO es $ %(min)s."
+msgstr ""
+
+#. module: payment_modo
+#: model_terms:ir.ui.view,arch_db:payment_modo.payment_form_modo_error
+msgid ""
+"El pago con MODO fue rechazado. Podés intentarlo nuevamente, o usar otra\n"
+"                    tarjeta u otro medio de pago."
+msgstr ""
+
+#. module: payment_modo
+#: model_terms:ir.ui.view,arch_db:payment_modo.payment_form_modo_error
+msgid "El pago con MODO no se completó. Podés intentarlo nuevamente."
+msgstr ""
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/const.py:0
+msgid "El pago fue rechazado. Intentá nuevamente o usá otro medio de pago."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_gateway
+msgid "Gateway"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,help:payment_modo.field_payment_provider__modo_gateway
+msgid ""
+"Gateway al que está integrado el comercio. Define el monto mínimo de cada "
+"pago."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_gateway__getnet
+msgid "Getnet"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__id
+#: model:ir.model.fields,field_description:payment_modo.field_payment_transaction__id
+msgid "ID"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_gateway__ipg
+msgid "IPG / Fiserv"
+msgstr ""
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_provider.py:0
+msgid ""
+"Ingresá el cc_code personalizado (sin espacios), por ejemplo 3CSI-6CSI."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_gateway__line
+msgid "Line"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__code__modo
+#: model:payment.provider,name:payment_modo.payment_provider_modo
+msgid "MODO"
+msgstr ""
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_provider.py:0
+msgid ""
+"MODO rechazó el pedido.\n"
+"%s"
+msgstr ""
+
+#. module: payment_modo
+#: model:payment.method,name:payment_modo.payment_method_modo
+msgid "MODO y Apps Bancarias"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_access_token
+msgid "Modo Access Token"
+msgstr "Token de acceso de MODO"
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_access_token_expiry
+msgid "Modo Access Token Expiry"
+msgstr "Vencimiento del token de acceso de MODO"
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_jwks
+msgid "Modo Jwks"
+msgstr "JWKS de MODO"
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_jwks_date
+msgid "Modo Jwks Date"
+msgstr "Fecha del JWKS de MODO"
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_provider.py:0
+msgid "No se pudo establecer la conexión con MODO."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_merchant_name
+msgid "Nombre del comercio"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields.selection,name:payment_modo.selection__payment_provider__modo_cc_code_preset__custom
+msgid "Otro (personalizado)"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model,name:payment_modo.model_payment_provider
+msgid "Payment Provider"
+msgstr "Proveedor de pago"
+
+#. module: payment_modo
+#: model:ir.module.module,shortdesc:base.module_payment_modo
+msgid "Payment Provider: MODO"
+msgstr "Proveedor de pago: MODO"
+
+#. module: payment_modo
+#: model:ir.model,name:payment_modo.model_payment_transaction
+msgid "Payment Transaction"
+msgstr "Transacción de pago"
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_transaction.py:0
+msgid "Pedido %s"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_processor_code
+msgid "Processor code"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,help:payment_modo.field_payment_provider__modo_merchant_name
+msgid ""
+"Se envía en el header User-Agent de todos los requests (MODO rechaza los que"
+" no lo traen)."
+msgstr ""
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_transaction.py:0
+msgid "Se recibieron datos sin estado."
+msgstr ""
+
+#. module: payment_modo
+#. odoo-python
+#: code:addons/payment_modo/models/payment_transaction.py:0
+msgid "Se recibió un estado inválido: %s."
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,help:payment_modo.field_payment_provider__code
+msgid "The technical code of this payment provider."
+msgstr "El código técnico de este proveedor de pagos."
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_username
+msgid "Usuario MODO"
+msgstr ""
+
+#. module: payment_modo
+#: model_terms:ir.ui.view,arch_db:payment_modo.payment_provider_form
+msgid "Verificar credenciales"
+msgstr ""
+
+#. module: payment_modo
+#: model_terms:payment.provider,auth_msg:payment_modo.payment_provider_modo
+msgid "Your payment has been authorized."
+msgstr "Se autorizó su pago."
+
+#. module: payment_modo
+#: model_terms:payment.provider,cancel_msg:payment_modo.payment_provider_modo
+msgid "Your payment has been cancelled."
+msgstr "Se canceló su pago."
+
+#. module: payment_modo
+#: model_terms:payment.provider,pending_msg:payment_modo.payment_provider_modo
+msgid "Your payment has been processed but is waiting for approval."
+msgstr "Su pago se procesó, pero está a la espera de aprobación."
+
+#. module: payment_modo
+#: model_terms:payment.provider,done_msg:payment_modo.payment_provider_modo
+msgid "Your payment has been processed."
+msgstr "Se procesó su pago."
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_cc_code
+msgid "cc_code"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,field_description:payment_modo.field_payment_provider__modo_cc_code_custom
+msgid "cc_code personalizado"
+msgstr ""
+
+#. module: payment_modo
+#: model:ir.model.fields,help:payment_modo.field_payment_provider__modo_cc_code
+msgid "cc_code que se envía a MODO en cada payment request."
+msgstr ""
