@@ -12,7 +12,7 @@ Configuración del proveedor
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #. Ir a *Facturación ‣ Configuración ‣ Proveedores de pago* (o *Sitio web ‣ Configuración ‣ Proveedores de pago*) y abrir **MODO**.
-#. En la pestaña *Credenciales* completar:
+#. En la pestaña *Configuración* completar:
 
    * **Usuario MODO** y **Contraseña MODO**: las credenciales entregadas por MODO.
    * **Nombre del comercio**: se envía en el header ``User-Agent`` de todos los requests
